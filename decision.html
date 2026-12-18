@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
 <title>Urlaubsantrag · Auftragsplanung Freudig</title>
 <style>
   *{box-sizing:border-box}
@@ -31,11 +33,15 @@
 
 <script>
 const FN_URL = "https://rgzendkvoeaurfbymkcy.supabase.co/functions/v1/decide-vacation";
-const ANON   = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnemVuZGt2b2VhdXJmYnlta2N5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzNTQxMzksImV4cCI6MjA5MTkzMDEzOX0.h8cqR73GtV_J56VvdtfeJWJIjziLv3x_AHkZ0sJIZwU";
+// Öffentlicher Schlüssel (darf im Browser stehen). Die Entscheidung prüft die Edge Function über den Einmal-Token.
+const PUB    = "sb_publishable_hMs_HVy8r0Ax0mwCO67bXA_OYpmH12v";
 
 const params = new URLSearchParams(location.search);
 const token  = params.get("token");
 const action = params.get("action");
+
+// Token sofort aus der Adresszeile entfernen (Verlauf, Screenshots, Weiterleiten)
+try { history.replaceState(null, "", location.pathname); } catch (e) {}
 
 const card = document.getElementById("card");
 
@@ -61,7 +67,7 @@ async function decide() {
   try {
     const r = await fetch(`${FN_URL}?token=${encodeURIComponent(token)}&action=${action}`, {
       method: "GET",
-      headers: { "apikey": ANON, "Authorization": `Bearer ${ANON}` }
+      headers: { "apikey": PUB }
     });
     const data = await r.json();
 
@@ -81,7 +87,7 @@ async function decide() {
     }
 
     if (!data.ok) {
-      show("err", "❌", "Fehler", data.error || "Antrag konnte nicht verarbeitet werden.");
+      show("err", "❌", "Fehler", esc(data.error || "Antrag konnte nicht verarbeitet werden. Der Link wurde eventuell schon verwendet."));
       return;
     }
 
@@ -98,7 +104,7 @@ async function decide() {
       show("err", "✗", "Antrag abgelehnt", "Der Mitarbeiter wurde benachrichtigt.", info);
     }
   } catch (e) {
-    show("err", "❌", "Fehler", "Ein Fehler ist aufgetreten: " + (e.message || e));
+    show("err", "❌", "Fehler", "Ein Fehler ist aufgetreten: " + esc(e.message || e));
   }
 }
 

@@ -304,7 +304,8 @@ body{background:linear-gradient(135deg,#4b403c 0%,#2d2925 100%);color:#2d2925;fo
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const SB_URL = 'https://rgzendkvoeaurfbymkcy.supabase.co'
-const SB_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJnemVuZGt2b2VhdXJmYnlta2N5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYzNTQxMzksImV4cCI6MjA5MTkzMDEzOX0.h8cqR73GtV_J56VvdtfeJWJIjziLv3x_AHkZ0sJIZwU'
+// Öffentlicher Schlüssel (darf im Browser stehen) – Rechte regelt RLS anhand des Logins
+const SB_ANON_KEY = 'sb_publishable_hMs_HVy8r0Ax0mwCO67bXA_OYpmH12v'
 
 const supabase = createClient(SB_URL, SB_ANON_KEY, {
   auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
@@ -348,7 +349,7 @@ function buildDEMO() {
     ],
     absences: [
       { id:'ab1', employee_id:'e1', datum_von:d(15), datum_bis:d(19), typ:'Urlaub',  notiz:'Familienurlaub' },
-      { id:'ab2', employee_id:'e3', datum_von:d(0),  datum_bis:d(1),  typ:'Krank',   notiz:'' },
+      { id:'ab2', employee_id:'e3', datum_von:d(0),  datum_bis:d(1),  typ:'Abwesend', notiz:'' },
     ],
     vehicles: [
       { id:'v1', kennzeichen:'BB-FR 142', bezeichnung:'Sprinter weiß' },
@@ -366,7 +367,7 @@ const BEREICH_LABEL={AV:'AV',Planung:'Planung',Fertigung:'Fertigung',Montage:'Mo
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa']
 const WD_LONG=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag']
 const MOL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember']
-const ABS_ICON={Urlaub:'🏖️',Krank:'🤒',Fortbildung:'📚',Elternzeit:'👶',Sonstige:'📝'}
+const ABS_ICON={Urlaub:'🏖️',Abwesend:'⏸️',Berufsschule:'🎓',Feiertag:'🎉',Überstundenabbau:'⏱️',Fortbildung:'📚',Elternzeit:'👶',Sonstige:'📝'}
 
 let CURRENT_TAB = 'bereich'
 let MY_VACATIONS = []
@@ -492,12 +493,16 @@ async function doLogin() {
     email,
     options: {
       emailRedirectTo: window.location.origin + window.location.pathname,
-      shouldCreateUser: true,
+      shouldCreateUser: false, // nur angelegte Mitarbeiter (Einladung über Planung → Admin → Benutzer)
     },
   })
 
   if (error) {
-    renderLogin({email, error: error.message})
+    const m = (error.message || '').toLowerCase()
+    const msg = (m.includes('signup') || m.includes('not allowed') || m.includes('not found'))
+      ? 'Für diese E-Mail-Adresse ist kein Zugang eingerichtet. Bitte beim Administrator melden.'
+      : error.message
+    renderLogin({email, error: msg})
   } else {
     renderLogin({email, success: 'Login-Link wurde an deine E-Mail gesendet. Bitte prüfe dein Postfach.'})
   }
